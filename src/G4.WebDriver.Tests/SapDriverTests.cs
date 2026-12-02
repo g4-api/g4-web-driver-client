@@ -31,6 +31,51 @@ namespace G4.WebDriver.Tests
         // Holds the XML media type the SAP server uses for object model documents.
         private const string XmlMediaType = "application/xml";
 
+        [TestMethod(DisplayName = "Verify that a child lookup made through the IWebElement contract returns a " +
+            "SAP element.")]
+        public void FindChildElementThroughContractTest()
+        {
+            // Arrange: answer with an element reference, the way the server answers a find-element command.
+            var json = "{\"value\":{\"" + ElementReferenceKey + "\":\"cell-id\"}}";
+            var messageHandler = new RecordingHttpMessageHandler(
+                HttpStatusCode.OK,
+                content: json,
+                mediaType: JsonMediaType
+            );
+            using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
+            using var driver = NewSapDriver(httpClient);
+
+            // Act: locate the child through the base contract, the way the G4 engine locates child elements.
+            IWebElement contract = new SapElement(driver, id: "grid-id");
+            var element = contract.FindElement(By.Xpath(".//GuiTextField"));
+
+            // Assert: the child keeps its reference and exposes the SAP members.
+            Assert.IsInstanceOfType<SapElement>(element);
+            Assert.AreEqual("cell-id", element.Id);
+        }
+
+        [TestMethod(DisplayName = "Verify that a lookup made through the IWebDriver contract returns a SAP element.")]
+        public void FindElementThroughContractTest()
+        {
+            // Arrange: answer with an element reference, the way the server answers a find-element command.
+            var json = "{\"value\":{\"" + ElementReferenceKey + "\":\"grid-id\"}}";
+            var messageHandler = new RecordingHttpMessageHandler(
+                HttpStatusCode.OK,
+                content: json,
+                mediaType: JsonMediaType
+            );
+            using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
+            using var driver = NewSapDriver(httpClient);
+
+            // Act: locate the element through the base contract, the way the G4 engine locates elements.
+            IWebDriver contract = driver;
+            var element = contract.FindElement(By.Xpath("//GuiShell"));
+
+            // Assert: the element keeps its reference and exposes the SAP members.
+            Assert.IsInstanceOfType<SapElement>(element);
+            Assert.AreEqual("grid-id", element.Id);
+        }
+
         [TestMethod(DisplayName = "Verify that GetDocument with a locator posts the " +
             "W3C locator and returns the element subtree XML.")]
         public void GetDocumentElementTest()

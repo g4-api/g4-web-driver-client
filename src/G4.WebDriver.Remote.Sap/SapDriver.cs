@@ -20,9 +20,10 @@ namespace G4.WebDriver.Remote.Sap
     /// by <see cref="SapOptions"/>; the server never starts SAP GUI or logs on, and SAP GUI Scripting has to be
     /// enabled on the client and the SAP server beforehand. The standard W3C commands come from the base driver;
     /// element lookups return <see cref="SapElement"/> instances. The SAP server does not support raw User32 input,
-    /// so this driver offers none.
+    /// so this driver offers none. The class lists <see cref="ISearchContext"/> again, so a lookup made through
+    /// the <see cref="IWebDriver"/> contract also returns <see cref="SapElement"/> instances.
     /// </remarks>
-    public class SapDriver : RemoteWebDriver, ISapDriver
+    public class SapDriver : RemoteWebDriver, ISapDriver, ISearchContext
     {
         #region *** Constructors ***
         /// <summary>
