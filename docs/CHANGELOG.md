@@ -4,6 +4,13 @@ All notable changes to the G4.WebDriver packages are listed here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions match the GitHub release tags and the NuGet
 package versions.
 
+## Unreleased
+
+### Changed
+
+- `SapDriver` and its tests follow the G4 C# layout rules: long argument lists are wrapped one argument per line,
+  and a wrapped list closes with `)` on its own line. No behavior changed.
+
 ## 2026.12.02.22
 
 ### Fixed

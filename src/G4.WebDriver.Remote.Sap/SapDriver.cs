@@ -49,7 +49,11 @@ namespace G4.WebDriver.Remote.Sap
         /// </summary>
         /// <param name="session">The session model sent to the server.</param>
         public SapDriver(SessionModel session)
-            : this(driverService: new SapWebDriverService(), session, timeout: TimeSpan.FromMinutes(1))
+            : this(
+                driverService: new SapWebDriverService(),
+                session,
+                timeout: TimeSpan.FromMinutes(1)
+            )
         { }
 
         /// <summary>
@@ -58,7 +62,11 @@ namespace G4.WebDriver.Remote.Sap
         /// </summary>
         /// <param name="driverService">The service that starts and owns the server process.</param>
         public SapDriver(SapWebDriverService driverService)
-            : this(driverService, options: new SapOptions(), timeout: TimeSpan.FromMinutes(1))
+            : this(
+                driverService,
+                options: new SapOptions(),
+                timeout: TimeSpan.FromMinutes(1)
+            )
         { }
 
         /// <summary>
@@ -106,7 +114,11 @@ namespace G4.WebDriver.Remote.Sap
         /// <param name="binariesPath">The directory that contains Sap.DriverServer.exe.</param>
         /// <param name="session">The session model sent to the server.</param>
         public SapDriver(string binariesPath, SessionModel session)
-            : this(driverService: new SapWebDriverService(binariesPath), session, timeout: TimeSpan.FromMinutes(1))
+            : this(
+                driverService: new SapWebDriverService(binariesPath),
+                session,
+                timeout: TimeSpan.FromMinutes(1)
+            )
         { }
 
         /// <summary>
@@ -116,7 +128,11 @@ namespace G4.WebDriver.Remote.Sap
         /// <param name="remoteServerAddress">The address of a running SAP driver server or grid.</param>
         /// <param name="options">The options that select the SAP GUI session.</param>
         public SapDriver(Uri remoteServerAddress, SapOptions options)
-            : this(remoteServerAddress, options, timeout: TimeSpan.FromMinutes(1))
+            : this(
+                remoteServerAddress,
+                options,
+                timeout: TimeSpan.FromMinutes(1)
+            )
         { }
 
         /// <summary>
@@ -127,7 +143,11 @@ namespace G4.WebDriver.Remote.Sap
         /// <param name="options">The options that select the SAP GUI session.</param>
         /// <param name="timeout">The time within which the server has to answer each command.</param>
         public SapDriver(SapWebDriverService driverService, SapOptions options, TimeSpan timeout)
-            : this(driverService, session: options.ConvertToCapabilities().NewSessionModel(), timeout)
+            : this(
+                driverService,
+                session: options.ConvertToCapabilities().NewSessionModel(),
+                timeout
+            )
         { }
 
         /// <summary>
@@ -149,7 +169,11 @@ namespace G4.WebDriver.Remote.Sap
         /// <param name="options">The options that select the SAP GUI session.</param>
         /// <param name="timeout">The time within which the server has to answer each command.</param>
         public SapDriver(Uri remoteServerAddress, SapOptions options, TimeSpan timeout)
-            : this(remoteServerAddress, session: options.ConvertToCapabilities().NewSessionModel(), timeout)
+            : this(
+                remoteServerAddress,
+                session: options.ConvertToCapabilities().NewSessionModel(),
+                timeout
+            )
         { }
 
         /// <summary>
@@ -281,8 +305,14 @@ namespace G4.WebDriver.Remote.Sap
                 ("SetSapElementProperty", NewCommand(HttpMethod.Post, route: ElementPropertyRoute)),
                 // Session
                 ("GetSapDocument", NewCommand(HttpMethod.Get, route: "/session/$[session]/dom")),
-                ("GetSapStatusBar", NewCommand(HttpMethod.Get, route: "/session/$[session]/sap/statusbar")),
-                ("SendSapVirtualKey", NewCommand(HttpMethod.Post, route: "/session/$[session]/sap/vkey"))
+                (
+                    "GetSapStatusBar",
+                    NewCommand(HttpMethod.Get, route: "/session/$[session]/sap/statusbar")
+                ),
+                (
+                    "SendSapVirtualKey",
+                    NewCommand(HttpMethod.Post, route: "/session/$[session]/sap/vkey")
+                )
             ];
 
             // Creates one command template for the registry; the template is copied before every invocation.
