@@ -4,6 +4,14 @@ All notable changes to the G4.WebDriver packages are listed here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions match the GitHub release tags and the NuGet
 package versions.
 
+## Unreleased
+
+### Fixed
+
+- `SapDriver` and `SapElement` return `SapElement` instances when a lookup is made through the `IWebDriver`,
+  `IWebElement` or `ISearchContext` contract. Before, only a call on the concrete type did, so code that holds the
+  driver by its contract, such as the G4 engine, received a plain element without the SAP members.
+
 ## 2026.11.25.21
 
 ### Added
