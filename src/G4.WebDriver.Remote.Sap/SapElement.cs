@@ -18,10 +18,13 @@ namespace G4.WebDriver.Remote.Sap
     /// The element holds only its reference identifier and the owning driver's invoker and session; every command
     /// builds its own request, so elements used one after another or in parallel never share route or payload state.
     /// Child lookups return <see cref="SapElement"/> instances so the SAP members stay available down the tree.
+    /// The class lists <see cref="ISearchContext"/> again, so a child lookup made through the
+    /// <see cref="IWebElement"/> contract returns them as well.
     /// </remarks>
     /// <param name="driver">The driver that owns the session the element belongs to.</param>
     /// <param name="id">The WebDriver element reference identifier.</param>
-    public class SapElement(IWebDriver driver, string id) : WebElement(driver, id), ISapElement
+    public class SapElement(IWebDriver driver, string id)
+        : WebElement(driver, id), ISapElement, ISearchContext
     {
         #region *** Constants    ***
         // Names the W3C element-reference key that the server uses when a method returns a control.
