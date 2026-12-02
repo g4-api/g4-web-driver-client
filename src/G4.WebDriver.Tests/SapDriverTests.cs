@@ -85,7 +85,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: Document,
-                mediaType: XmlMediaType);
+                mediaType: XmlMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
 
@@ -114,7 +115,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.InternalServerError,
                 content: ErrorDocument,
-                mediaType: XmlMediaType);
+                mediaType: XmlMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
 
@@ -135,7 +137,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: Document,
-                mediaType: XmlMediaType);
+                mediaType: XmlMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
 
@@ -168,7 +171,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: json,
-                mediaType: JsonMediaType);
+                mediaType: JsonMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
 
@@ -197,7 +201,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: json,
-                mediaType: JsonMediaType);
+                mediaType: JsonMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
             var element = new SapElement(driver, id: "grid-id");
@@ -227,7 +232,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: json,
-                mediaType: JsonMediaType);
+                mediaType: JsonMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
             var element = new SapElement(driver, id: "tree-id");
@@ -239,7 +245,10 @@ namespace G4.WebDriver.Tests
             var requests = messageHandler.GetRequests();
             Assert.HasCount(1, requests);
             Assert.AreEqual(HttpMethod.Post, requests[0].Method);
-            Assert.AreEqual("/session/session-id/sap/element/tree-id/call", requests[0].Uri.AbsolutePath);
+            Assert.AreEqual(
+                "/session/session-id/sap/element/tree-id/call",
+                requests[0].Uri.AbsolutePath
+            );
 
             // Assert: send the method name and the arguments in call order.
             using var body = JsonDocument.Parse(requests[0].Body);
@@ -262,7 +271,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: "{\"value\":{}}",
-                mediaType: JsonMediaType);
+                mediaType: JsonMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
             var element = new SapElement(driver, id: "grid-id");
@@ -285,7 +295,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: "{\"value\":{}}",
-                mediaType: JsonMediaType);
+                mediaType: JsonMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
             var leftElement = new SapElement(driver, id: "left-id");
@@ -298,13 +309,20 @@ namespace G4.WebDriver.Tests
             // Assert: send each call to its own element route, in call order.
             var requests = messageHandler.GetRequests();
             Assert.HasCount(2, requests);
-            Assert.AreEqual("/session/session-id/sap/element/left-id/call", requests[0].Uri.AbsolutePath);
-            Assert.AreEqual("/session/session-id/sap/element/right-id/call", requests[1].Uri.AbsolutePath);
+            Assert.AreEqual(
+                "/session/session-id/sap/element/left-id/call",
+                requests[0].Uri.AbsolutePath
+            );
+            Assert.AreEqual(
+                "/session/session-id/sap/element/right-id/call",
+                requests[1].Uri.AbsolutePath
+            );
 
             // Assert: keep the registered template's placeholders for later calls.
             Assert.AreEqual(
                 "/session/$[session]/sap/element/$[element]/call",
-                driver.Invoker.Commands["InvokeSapElementMethod"].Route);
+                driver.Invoker.Commands["InvokeSapElementMethod"].Route
+            );
         }
 
         [TestMethod(DisplayName = "Verify that clearing a SapOptions value removes " +
@@ -370,7 +388,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: "{\"value\":null}",
-                mediaType: JsonMediaType);
+                mediaType: JsonMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
 
@@ -391,7 +410,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: "{\"value\":null}",
-                mediaType: JsonMediaType);
+                mediaType: JsonMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
 
@@ -418,7 +438,8 @@ namespace G4.WebDriver.Tests
             var messageHandler = new RecordingHttpMessageHandler(
                 HttpStatusCode.OK,
                 content: "{\"value\":null}",
-                mediaType: JsonMediaType);
+                mediaType: JsonMediaType
+            );
             using var httpClient = new HttpClient(handler: messageHandler, disposeHandler: true);
             using var driver = NewSapDriver(httpClient);
             var element = new SapElement(driver, id: "table-id");
@@ -430,11 +451,17 @@ namespace G4.WebDriver.Tests
             var requests = messageHandler.GetRequests();
             Assert.HasCount(1, requests);
             Assert.AreEqual(HttpMethod.Post, requests[0].Method);
-            Assert.AreEqual("/session/session-id/sap/element/table-id/property", requests[0].Uri.AbsolutePath);
+            Assert.AreEqual(
+                "/session/session-id/sap/element/table-id/property",
+                requests[0].Uri.AbsolutePath
+            );
 
             // Assert: send the property name and value the server reads.
             using var body = JsonDocument.Parse(requests[0].Body);
-            Assert.AreEqual("verticalScrollbar.position", body.RootElement.GetProperty("name").GetString());
+            Assert.AreEqual(
+                "verticalScrollbar.position",
+                body.RootElement.GetProperty("name").GetString()
+            );
             Assert.AreEqual(20, body.RootElement.GetProperty("value").GetInt32());
         }
 
@@ -448,7 +475,8 @@ namespace G4.WebDriver.Tests
                 serverAddress: new Uri(uriString: "http://localhost:5556"),
                 httpClient,
                 timeout: TimeSpan.FromSeconds(5),
-                keepAlive: false)
+                keepAlive: false
+            )
             {
                 Session = new SessionIdModel(opaqueKey: "session-id")
             };
@@ -468,7 +496,11 @@ namespace G4.WebDriver.Tests
 
         // Records each request's method, URI, and body in a thread-safe queue and answers every request with one
         // fixed response. The handler performs no network I/O and returns snapshots so tests cannot change its history.
-        private sealed class RecordingHttpMessageHandler(HttpStatusCode statusCode, string content, string mediaType)
+        private sealed class RecordingHttpMessageHandler(
+            HttpStatusCode statusCode,
+            string content,
+            string mediaType
+        )
             : HttpMessageHandler
         {
             // Owns the request history shared by every command a test sends.
@@ -483,7 +515,8 @@ namespace G4.WebDriver.Tests
             /// <inheritdoc />
             protected override async Task<HttpResponseMessage> SendAsync(
                 HttpRequestMessage request,
-                CancellationToken cancellationToken)
+                CancellationToken cancellationToken
+            )
             {
                 // Capture the resolved endpoint and the serialized body before answering.
                 var body = request.Content is null
