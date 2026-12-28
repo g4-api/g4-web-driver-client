@@ -210,7 +210,8 @@ driver does not turn it on.
 
 `SapOptions` chooses the SAP GUI session. Set `SessionPath`, or `ConnectionIndex` and `SessionIndex`, to pick
 one directly. `SystemName`, `Client`, and `ConnectionDescription` narrow the candidates instead. With nothing
-set, the server attaches to the only open session.
+set, the server attaches to the only open session. `XpathEngine` selects the XPath engine of the session, `Legacy` or
+`Xpath3`. When it is null, the server uses its default.
 
 ```csharp
 using G4.WebDriver.Models;
