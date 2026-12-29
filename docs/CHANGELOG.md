@@ -4,6 +4,13 @@ All notable changes to the G4.WebDriver packages are listed here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions match the GitHub release tags and the NuGet
 package versions.
 
+## Unreleased
+
+### Added
+
+- `SapOptions.XpathEngine` selects the XPath engine of a SAP session, `Legacy` or `Xpath3`. It is sent as `xpathEngine`
+  in `sap:options`, and only when it is set. A SAP driver server without this option ignores it.
+
 ## 2026.12.02.23
 
 ### Changed
