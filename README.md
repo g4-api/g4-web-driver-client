@@ -120,7 +120,7 @@ driver.Quit();
 | macOS | Appium Server | `G4.WebDriver.Remote.MacOs` |
 | Windows Desktop | UIA WebDriver | `G4.WebDriver.Remote.Uia` |
 | SAP GUI for Windows | SAP WebDriver (`Sap.DriverServer.exe`) | `G4.WebDriver.Remote.Sap` |
-| Java Swing | Swing WebDriver (`Swing.DriverServer.exe`) | `G4.WebDriver.Remote.Swing` |
+| Java Swing | Swing WebDriver (`Swing.DriverServer`) | `G4.WebDriver.Remote.Swing` |
 | Any (Remote) | Any WebDriver endpoint | `G4.WebDriver` |
 | None (Mock) | N/A | `G4.WebDriver.Simulator` |
 
@@ -244,8 +244,8 @@ var document = driver.GetDocument();
 
 ## Java Swing Driver
 
-The `SwingDriver` drives Java Swing applications through the Swing WebDriver server (`Swing.DriverServer.exe`). A
-session starts an application, or attaches to one that is already running when `Attach` is set. The server ends the
+The `SwingDriver` drives Java Swing applications through the Swing WebDriver server (`Swing.DriverServer`) on
+Windows, Linux and macOS. A session starts an application, or attaches to one that is already running when `Attach` is set. The server ends the
 application with the session only when it started it.
 
 ```csharp

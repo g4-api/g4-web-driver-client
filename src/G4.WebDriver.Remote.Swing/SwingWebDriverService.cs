@@ -1,11 +1,14 @@
 ﻿using G4.WebDriver.Extensions;
 
+using System;
+
 namespace G4.WebDriver.Remote.Swing;
 
 /// <summary>
-/// Represents the service that starts and owns a local Java Swing WebDriver server process (Swing.DriverServer.exe).
+/// Represents the service that starts and owns a local Java Swing WebDriver server process.
 /// </summary>
 /// <remarks>
+/// The program is Swing.DriverServer.exe on Windows and Swing.DriverServer on Linux and macOS.
 /// The convenience constructors pick the first free port from 5557, the server's own default, so the Swing server can
 /// run beside the UIA and SAP servers.
 /// </remarks>
@@ -23,29 +26,33 @@ public class SwingWebDriverService(
 ) : WebDriverService(binariesPath, executableName, arguments, port, downloadUrl)
 {
     #region *** Constants    ***
-    // Names the Swing driver server executable that the convenience constructors start from the binaries path.
-    private const string ExecutableName = "Swing.DriverServer.exe";
-
     // Defines the first port probed for a free listener, matching the server's own default port.
     private const int DefaultPort = 5557;
     #endregion
 
+    #region *** Fields       ***
+    // Names the program that the convenience constructors start. Only Windows programs have an extension.
+    private static readonly string s_executableName = OperatingSystem.IsWindows()
+        ? "Swing.DriverServer.exe"
+        : "Swing.DriverServer";
+    #endregion
+
     #region *** Constructors ***
     /// <summary>
-    /// Initializes a new instance of the <see cref="SwingWebDriverService"/> class that starts Swing.DriverServer.exe
+    /// Initializes a new instance of the <see cref="SwingWebDriverService"/> class that starts the Swing driver server
     /// from the current directory on the first free port from 5557.
     /// </summary>
     public SwingWebDriverService()
-        : this(binariesPath: ".", ExecutableName)
+        : this(binariesPath: ".", s_executableName)
     { }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="SwingWebDriverService"/> class that starts Swing.DriverServer.exe
+    /// Initializes a new instance of the <see cref="SwingWebDriverService"/> class that starts the Swing driver server
     /// from the specified directory on the first free port from 5557.
     /// </summary>
-    /// <param name="binariesPath">The directory that contains Swing.DriverServer.exe.</param>
+    /// <param name="binariesPath">The directory that contains the Swing driver server.</param>
     public SwingWebDriverService(string binariesPath)
-        : this(binariesPath, ExecutableName)
+        : this(binariesPath, s_executableName)
     { }
 
     /// <summary>
@@ -66,7 +73,12 @@ public class SwingWebDriverService(
     /// <param name="executableName">The file name of the server executable.</param>
     /// <param name="arguments">The extra command-line arguments passed to the server.</param>
     public SwingWebDriverService(string binariesPath, string executableName, string arguments)
-        : this(binariesPath, executableName, arguments, port: GetFreePort())
+        : this(
+            binariesPath,
+            executableName,
+            arguments,
+            port: GetFreePort()
+        )
     { }
 
     /// <summary>
@@ -77,8 +89,19 @@ public class SwingWebDriverService(
     /// <param name="executableName">The file name of the server executable.</param>
     /// <param name="arguments">The extra command-line arguments passed to the server.</param>
     /// <param name="port">The port the server listens on.</param>
-    public SwingWebDriverService(string binariesPath, string executableName, string arguments, int port)
-        : this(binariesPath, executableName, arguments, port, downloadUrl: string.Empty)
+    public SwingWebDriverService(
+        string binariesPath,
+        string executableName,
+        string arguments,
+        int port
+    )
+        : this(
+            binariesPath,
+            executableName,
+            arguments,
+            port,
+            downloadUrl: string.Empty
+        )
     { }
     #endregion
 
