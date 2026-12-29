@@ -4,6 +4,14 @@ All notable changes to the G4.WebDriver packages are listed here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions match the GitHub release tags and the NuGet
 package versions.
 
+## Unreleased
+
+### Added
+
+- The Java Swing remote WebDriver (`G4.WebDriver.Remote.Swing`): `SwingDriver`, `SwingOptions` to start an application
+  or attach to one, and commands for table cells, tree nodes, list items, menus, internal frames, file choosers and
+  allow-listed methods and properties.
+
 ## 2026.12.29.1
 
 ### Added
