@@ -40,7 +40,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".git", ".git", "{E18AEC5D-8
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{B32AB91E-B39C-448F-8427-A85606DBBCCF}"
 	ProjectSection(SolutionItems) = preProject
-		..\.github\workflows\release-pipline.yml = ..\.github\workflows\release-pipline.yml
+		..\.github\workflows\release-pipeline.yml = ..\.github\workflows\release-pipeline.yml
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".docs", ".docs", "{8AC59A83-CDDD-49CB-B574-861D000E89B4}"
