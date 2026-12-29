@@ -129,6 +129,19 @@ namespace G4.WebDriver.Remote.Sap
             get => GetOption<string>(instance: this, key: "systemName");
             set => SetOption(instance: this, key: "systemName", value);
         }
+
+        /// <summary>
+        /// Gets or sets the engine that resolves the XPath locators of the session: <c>Legacy</c> or <c>Xpath3</c>.
+        /// </summary>
+        /// <remarks>
+        /// The value does not take part in the session selection. Null leaves the engine out of the request, so the
+        /// server uses its own default. A server that does not know the name rejects the session.
+        /// </remarks>
+        public string XpathEngine
+        {
+            get => GetOption<string>(instance: this, key: "xpathEngine");
+            set => SetOption(instance: this, key: "xpathEngine", value);
+        }
         #endregion
 
         #region *** Methods      ***

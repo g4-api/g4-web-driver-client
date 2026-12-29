@@ -346,6 +346,10 @@ namespace G4.WebDriver.Tests
             Assert.IsNotNull(sapOptions);
             Assert.IsFalse(sapOptions.ContainsKey("sessionPath"));
             Assert.AreEqual(1, sapOptions["sessionIndex"]);
+
+            // Assert: leave the engine out when it was never set, so the server uses its default.
+            Assert.IsNull(options.XpathEngine);
+            Assert.IsFalse(sapOptions.ContainsKey("xpathEngine"));
         }
 
         [TestMethod(DisplayName = "Verify that SapOptions sends the SAP browser " +
@@ -358,7 +362,8 @@ namespace G4.WebDriver.Tests
                 ConnectionIndex = 0,
                 Label = "sap-host",
                 SessionIndex = 0,
-                SystemName = "DEV"
+                SystemName = "DEV",
+                XpathEngine = "Xpath3"
             };
 
             // Act: convert the options to the capabilities sent with the new-session request.
@@ -374,6 +379,7 @@ namespace G4.WebDriver.Tests
             Assert.AreEqual(0, sapOptions["sessionIndex"]);
             Assert.AreEqual("sap-host", sapOptions["label"]);
             Assert.AreEqual("DEV", sapOptions["systemName"]);
+            Assert.AreEqual("Xpath3", sapOptions["xpathEngine"]);
 
             // Assert: leave unset options out so the server applies its own selection rules.
             Assert.IsFalse(sapOptions.ContainsKey("sessionPath"));
