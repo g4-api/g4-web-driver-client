@@ -50,6 +50,7 @@
 		<ProjectReference Include="..\G4.WebDriver.Remote.Firefox\G4.WebDriver.Remote.Firefox.csproj" />
 		<ProjectReference Include="..\G4.WebDriver.Remote.Opera\G4.WebDriver.Remote.Opera.csproj" />
 		<ProjectReference Include="..\G4.WebDriver.Remote.Sap\G4.WebDriver.Remote.Sap.csproj" />
+		<ProjectReference Include="..\G4.WebDriver.Remote.Swing\G4.WebDriver.Remote.Swing.csproj" />
 		<ProjectReference Include="..\G4.WebDriver.Remote.Uia\G4.WebDriver.Remote.Uia.csproj" />
 		<ProjectReference Include="..\G4.WebDriver.Simulator\G4.WebDriver.Simulator.csproj" />
 		<ProjectReference Include="..\G4.WebDriver\G4.WebDriver.csproj" />
