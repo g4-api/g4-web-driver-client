@@ -31,7 +31,7 @@ public class SwingDriver : RemoteWebDriver, ISwingDriver, ISearchContext
 
     #region *** Constructors ***
     /// <summary>
-    /// Initializes a new instance of the <see cref="SwingDriver"/> class that starts Swing.DriverServer.exe from the
+    /// Initializes a new instance of the <see cref="SwingDriver"/> class that starts the Swing driver server from the
     /// current directory with the specified options.
     /// </summary>
     /// <param name="options">The options that name the application to start or to attach to.</param>
@@ -40,7 +40,7 @@ public class SwingDriver : RemoteWebDriver, ISwingDriver, ISearchContext
     { }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="SwingDriver"/> class that starts Swing.DriverServer.exe from the
+    /// Initializes a new instance of the <see cref="SwingDriver"/> class that starts the Swing driver server from the
     /// current directory with the specified session model and a one-minute command timeout.
     /// </summary>
     /// <param name="session">The session model sent to the server.</param>
@@ -63,20 +63,20 @@ public class SwingDriver : RemoteWebDriver, ISwingDriver, ISearchContext
     { }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="SwingDriver"/> class that starts Swing.DriverServer.exe from the
+    /// Initializes a new instance of the <see cref="SwingDriver"/> class that starts the Swing driver server from the
     /// specified directory with the specified options.
     /// </summary>
-    /// <param name="binariesPath">The directory that contains Swing.DriverServer.exe.</param>
+    /// <param name="binariesPath">The directory that contains the Swing driver server.</param>
     /// <param name="options">The options that name the application to start or to attach to.</param>
     public SwingDriver(string binariesPath, SwingOptions options)
         : this(binariesPath, session: options.ConvertToCapabilities().NewSessionModel())
     { }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="SwingDriver"/> class that starts Swing.DriverServer.exe from the
+    /// Initializes a new instance of the <see cref="SwingDriver"/> class that starts the Swing driver server from the
     /// specified directory with the specified session model and a one-minute command timeout.
     /// </summary>
-    /// <param name="binariesPath">The directory that contains Swing.DriverServer.exe.</param>
+    /// <param name="binariesPath">The directory that contains the Swing driver server.</param>
     /// <param name="session">The session model sent to the server.</param>
     public SwingDriver(string binariesPath, SessionModel session)
         : this(
@@ -218,7 +218,11 @@ public class SwingDriver : RemoteWebDriver, ISwingDriver, ISearchContext
     public void InvokeMenu(params string[] path)
     {
         // One request opens every menu on the way and chooses the last one.
-        Send(commandName: "InvokeSwingMenu", element: null, data: new SwingPathModel { Path = path });
+        Send(
+            commandName: "InvokeSwingMenu",
+            element: null,
+            data: new SwingPathModel { Path = path }
+        );
     }
 
     /// <inheritdoc />
@@ -249,22 +253,34 @@ public class SwingDriver : RemoteWebDriver, ISwingDriver, ISearchContext
             ("FindSwingCell", NewCommand(HttpMethod.Post, route: $"{elementRoute}/cell")),
             ("FindSwingItem", NewCommand(HttpMethod.Post, route: $"{elementRoute}/item")),
             ("FindSwingNode", NewCommand(HttpMethod.Post, route: $"{elementRoute}/node")),
-            ("InvokeSwingContextMenu", NewCommand(HttpMethod.Post, route: $"{elementRoute}/contextmenu")),
+            (
+                "InvokeSwingContextMenu",
+                NewCommand(HttpMethod.Post, route: $"{elementRoute}/contextmenu")
+            ),
             ("InvokeSwingElementMenu", NewCommand(HttpMethod.Post, route: $"{elementRoute}/menu")),
             ("InvokeSwingMethod", NewCommand(HttpMethod.Post, route: $"{elementRoute}/call")),
             ("InvokeSwingProperty", NewCommand(HttpMethod.Post, route: $"{elementRoute}/property")),
             ("RestoreSwingFrame", NewCommand(HttpMethod.Post, route: $"{elementRoute}/restore")),
             ("SetSwingFiles", NewCommand(HttpMethod.Post, route: $"{elementRoute}/files")),
             ("SetSwingFrameActive", NewCommand(HttpMethod.Post, route: $"{elementRoute}/activate")),
-            ("SetSwingFrameMaximized", NewCommand(HttpMethod.Post, route: $"{elementRoute}/maximize")),
+            (
+                "SetSwingFrameMaximized",
+                NewCommand(HttpMethod.Post, route: $"{elementRoute}/maximize")
+            ),
             (
                 "GetSwingElementDocument",
                 NewCommand(HttpMethod.Get, route: "/session/$[session]/element/$[element]/dom")
             ),
             // Session
-            ("FindSwingElementAt", NewCommand(HttpMethod.Post, route: "/session/$[session]/swing/element/at")),
+            (
+                "FindSwingElementAt",
+                NewCommand(HttpMethod.Post, route: "/session/$[session]/swing/element/at")
+            ),
             ("GetSwingDocument", NewCommand(HttpMethod.Get, route: "/session/$[session]/dom")),
-            ("InvokeSwingMenu", NewCommand(HttpMethod.Post, route: "/session/$[session]/swing/menu"))
+            (
+                "InvokeSwingMenu",
+                NewCommand(HttpMethod.Post, route: "/session/$[session]/swing/menu")
+            )
         ];
 
         // Creates one command template for the registry; the template is copied before every invocation.
