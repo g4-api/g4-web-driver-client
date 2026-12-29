@@ -4,6 +4,13 @@ All notable changes to the G4.WebDriver packages are listed here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions match the GitHub release tags and the NuGet
 package versions.
 
+## Unreleased
+
+### Fixed
+
+- `SwingWebDriverService` and the `SwingDriver` constructors with a folder start the Swing driver server on Linux and
+  macOS too. They looked for the Windows program name, `Swing.DriverServer.exe`, on every system.
+
 ## 2026.12.29.2
 
 ### Added
