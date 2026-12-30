@@ -256,6 +256,7 @@ namespace G4.WebDriver.Remote.Uia
             // Reject a request that the server cannot match to one endpoint.
             ArgumentNullException.ThrowIfNull(argument: request);
 
+            // Require exactly one kind of input: keys or text.
             if (request.ScanCodes == null == (request.Text == null))
             {
                 const string message = "Set either the scan codes or the text.";
@@ -279,18 +280,27 @@ namespace G4.WebDriver.Remote.Uia
 
             // Send long input in parts. A pause that is too long for one request is waited for here instead.
             var isLongDelay = options.Delay > MaxRequestPause;
-            var size = isLongDelay ? 1 : MaxRequestPause / options.Delay;
+            var size = isLongDelay
+                ? 1
+                : MaxRequestPause / options.Delay;
+            var (serverDelay, clientDelay) = isLongDelay
+                ? (0, options.Delay)
+                : (options.Delay, 0);
 
+            // Keep the order of the keys, and wait between the parts only when the server does not.
             foreach (var part in keys.Chunk(size))
             {
-                SendPart(part, delay: isLongDelay ? 0 : options.Delay);
-                Thread.Sleep(isLongDelay ? options.Delay : 0);
+                SendPart(part, serverDelay);
+                Thread.Sleep(clientDelay);
             }
 
             // Sends one request through the command invoker, with every option set.
             void SendPart(string[] part, int delay)
             {
-                var command = Invoker.NewCommand(commandName: isText ? "SendUser32Keys" : "SendUser32Inputs");
+                var commandName = isText
+                    ? "SendUser32Keys"
+                    : "SendUser32Inputs";
+                var command = Invoker.NewCommand(commandName);
                 command.Session = Session.OpaqueKey;
                 command.Data = new User32KeyboardInputRequest
                 {
@@ -300,10 +310,15 @@ namespace G4.WebDriver.Remote.Uia
                         KeyboardLayout = options.KeyboardLayout,
                         StickyKeys = options.StickyKeys
                     },
-                    ScanCodes = isText ? null : part,
-                    Text = isText ? string.Concat(part) : null
+                    ScanCodes = isText
+                        ? null
+                        : part,
+                    Text = isText
+                        ? string.Concat(part)
+                        : null
                 };
 
+                // Wait for the answer, which carries the error of the server.
                 Invoker.Invoke(command);
             }
         }

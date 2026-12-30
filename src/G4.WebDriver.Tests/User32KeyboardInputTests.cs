@@ -36,7 +36,11 @@ public class User32KeyboardInputTests
                 KeyboardLayout = "he-IL",
                 StickyKeys = true
             },
-            ScanCodes = ["Ctrl", "C"]
+            ScanCodes =
+            [
+                "Ctrl",
+                "C"
+            ]
         };
 
         // Act: send the chord through the driver.
@@ -56,7 +60,11 @@ public class User32KeyboardInputTests
     {
         // Arrange: text without options.
         var server = new RecordingServer();
-        var request = new User32KeyboardInputRequest { Options = null, Text = "Ab" };
+        var request = new User32KeyboardInputRequest
+        {
+            Options = null,
+            Text = "Ab"
+        };
 
         // Act: send the text through the driver.
         using var driver = NewDriver(server);
@@ -77,15 +85,24 @@ public class User32KeyboardInputTests
         var text = string.Concat(Enumerable.Range(0, 450).Select(i => (char)('a' + (i % 26))));
         var chord = new User32KeyboardInputRequest
         {
-            Options = new User32KeyboardInputOptions { Delay = 15_000, StickyKeys = true },
-            ScanCodes = ["Ctrl", "C"]
+            Options = new User32KeyboardInputOptions
+            {
+                Delay = 15_000,
+                StickyKeys = true
+            },
+            ScanCodes =
+            [
+                "Ctrl",
+                "C"
+            ]
         };
 
-        // Act: send the text and the chord to servers of their own.
+        // Act: send the text.
         var textServer = new RecordingServer();
         using var textDriver = NewDriver(textServer);
         textDriver.SendKeyboardInput(new User32KeyboardInputRequest { Text = text });
 
+        // Act: send the chord to a server of its own.
         var chordServer = new RecordingServer();
         using var chordDriver = NewDriver(chordServer);
         chordDriver.SendKeyboardInput(chord);
@@ -136,7 +153,11 @@ public class User32KeyboardInputTests
         // Arrange: requests that match no single endpoint.
         var server = new RecordingServer();
         using var driver = NewDriver(server);
-        var both = new User32KeyboardInputRequest { ScanCodes = ["a"], Text = "a" };
+        var both = new User32KeyboardInputRequest
+        {
+            ScanCodes = ["a"],
+            Text = "a"
+        };
         var none = new User32KeyboardInputRequest();
 
         // Act and assert: the driver names the problem and sends nothing.
@@ -182,6 +203,7 @@ public class User32KeyboardInputTests
     // Creates a driver whose session already exists, so only keyboard requests reach the recording server.
     private static UiaDriver NewDriver(RecordingServer server)
     {
+        // Connect the invoker to the server in memory, so no request leaves the process.
         var invoker = new WebDriverCommandInvoker(
             serverAddress: new Uri("http://localhost:4444"),
             httpClient: new HttpClient(server),
@@ -216,6 +238,8 @@ public class User32KeyboardInputTests
             // Keep the keyboard requests only. The driver's own requests, such as the one that ends the session, pass.
             var path = request.RequestUri.AbsolutePath;
             var isKeyboard = path.Contains("/user32/", StringComparison.Ordinal);
+
+            // Read the body before the client disposes the request.
             if (isKeyboard)
             {
                 var body = await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
@@ -223,9 +247,14 @@ public class User32KeyboardInputTests
             }
 
             // Answer every other request with success, so an error under test comes from the keyboard request alone.
-            var responseBody = isKeyboard ? ResponseBody : """{"value":null}""";
+            var responseBody = isKeyboard
+                ? ResponseBody
+                : """{"value":null}""";
+            var statusCode = isKeyboard
+                ? StatusCode
+                : HttpStatusCode.OK;
 
-            return new HttpResponseMessage(isKeyboard ? StatusCode : HttpStatusCode.OK)
+            return new HttpResponseMessage(statusCode)
             {
                 Content = new StringContent(
                     responseBody,
