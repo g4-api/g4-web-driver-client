@@ -196,7 +196,7 @@ namespace G4.WebDriver.Tests
             };
 
             Assert.HasCount(2, requestUris);
-            Assert.AreSequenceEqual(expectedPaths, actualPaths);
+            CollectionAssert.AreEquivalent(expectedPaths, actualPaths);
 
             // Assert: retain the registered placeholders after concurrent invocation.
             Assert.AreEqual(
