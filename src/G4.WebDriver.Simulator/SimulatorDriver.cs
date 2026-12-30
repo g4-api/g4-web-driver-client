@@ -490,6 +490,12 @@ namespace G4.WebDriver.Simulator
         }
 
         /// <inheritdoc />
+        public void SendKeyboardInput(User32KeyboardInputRequest request)
+        {
+            // No actual action is performed.
+        }
+
+        /// <inheritdoc />
         public void SendKeys(string text)
         {
             // No actual action is performed.
