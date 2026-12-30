@@ -4,6 +4,22 @@ All notable changes to the G4.WebDriver packages are listed here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions match the GitHub release tags and the NuGet
 package versions.
 
+## Unreleased
+
+### Added
+
+- `IUser32Driver.SendKeyboardInput` sends keys or text in one typed request, `User32KeyboardInputRequest`, with the
+  keyboard layout, the delay and the sticky mode. `UiaDriver` splits input whose pauses take more than 20 seconds into
+  several requests, so it does not run into the command timeout. `SimulatorDriver` performs no action.
+
+### Changed
+
+- A class of your own that implements `IUser32Driver` needs the new method.
+
+### Fixed
+
+- `SendInputs` and `SendKeys` send the options that the UIA driver server needs. The server answered them with an error.
+
 ## 2026.12.29.3
 
 ### Fixed

@@ -3,7 +3,6 @@ using G4.WebDriver.Models;
 
 using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
 using System.Net.Http;
 using System.Threading;
 using System.Collections.ObjectModel;
@@ -16,6 +15,12 @@ namespace G4.WebDriver.Remote.Uia
     /// </summary>
     public class UiaDriver : RemoteWebDriver, IUser32Driver
     {
+        #region *** Constants    ***
+        // The longest total pause of one keyboard request, in milliseconds. Longer input is sent in parts, because a
+        // command fails after one minute while the server keeps typing.
+        private const int MaxRequestPause = 20_000;
+        #endregion
+
         #region *** Constructors ***
         /// <summary>
         /// Initializes a new instance of the UiaDriver class.
@@ -234,22 +239,72 @@ namespace G4.WebDriver.Remote.Uia
         /// <inheritdoc />
         public void SendInputs(int repeat, params string[] codes)
         {
-            // Create an invocation-owned scan-code command so repeated input requests cannot exchange payload state.
-            var command = Invoker.NewCommand(commandName: "SendUser32Inputs");
-            command.Session = Session.OpaqueKey;
-            command.Data = new ScanCodesInputModel
-            {
-                ScanCodes = codes
-            };
-
-            // Send the scan codes to the server for the specified number of repeats
+            // Send the keys once per repeat. The server presses them with the default options.
             for (var i = 0; i < repeat; i++)
             {
-                // Invoke the SendUser32Inputs WebDriver command
-                Invoker.Invoke(command);
+                SendKeyboardInput(new User32KeyboardInputRequest { ScanCodes = codes });
 
                 // Wait for a short interval before sending the next input
                 Thread.Sleep(100);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <exception cref="ArgumentException">The request holds both keys and text, or neither.</exception>
+        public void SendKeyboardInput(User32KeyboardInputRequest request)
+        {
+            // Reject a request that the server cannot match to one endpoint.
+            ArgumentNullException.ThrowIfNull(argument: request);
+
+            if (request.ScanCodes == null == (request.Text == null))
+            {
+                const string message = "Set either the scan codes or the text.";
+                throw new ArgumentException(message, nameof(request));
+            }
+
+            // Turn both kinds of input into a list, so long input is split the same way.
+            var options = request.Options ?? new User32KeyboardInputOptions();
+            var isText = request.Text != null;
+            string[] keys = isText
+                ? [.. request.Text.Select(i => $"{i}")]
+                : [.. request.ScanCodes];
+
+            // Send a held chord, and input that ends well before the command timeout, as one request.
+            if (options.StickyKeys || (long)keys.Length * options.Delay <= MaxRequestPause)
+            {
+                SendPart(keys, options.Delay);
+
+                return;
+            }
+
+            // Send long input in parts. A pause that is too long for one request is waited for here instead.
+            var isLongDelay = options.Delay > MaxRequestPause;
+            var size = isLongDelay ? 1 : MaxRequestPause / options.Delay;
+
+            foreach (var part in keys.Chunk(size))
+            {
+                SendPart(part, delay: isLongDelay ? 0 : options.Delay);
+                Thread.Sleep(isLongDelay ? options.Delay : 0);
+            }
+
+            // Sends one request through the command invoker, with every option set.
+            void SendPart(string[] part, int delay)
+            {
+                var command = Invoker.NewCommand(commandName: isText ? "SendUser32Keys" : "SendUser32Inputs");
+                command.Session = Session.OpaqueKey;
+                command.Data = new User32KeyboardInputRequest
+                {
+                    Options = new User32KeyboardInputOptions
+                    {
+                        Delay = delay,
+                        KeyboardLayout = options.KeyboardLayout,
+                        StickyKeys = options.StickyKeys
+                    },
+                    ScanCodes = isText ? null : part,
+                    Text = isText ? string.Concat(part) : null
+                };
+
+                Invoker.Invoke(command);
             }
         }
 
@@ -265,9 +320,12 @@ namespace G4.WebDriver.Remote.Uia
             // Iterate through each character in the provided text.
             foreach (var character in text)
             {
-                // Send the current character as a key input.
-                // 'repeat: 1' indicates that the key is sent once.
-                SendKeys(repeat: 1, text: $"{character}");
+                // Send the current character without a pause of the server, because the pause follows here.
+                SendKeyboardInput(new User32KeyboardInputRequest
+                {
+                    Options = new User32KeyboardInputOptions { Delay = 0 },
+                    Text = $"{character}"
+                });
 
                 // Wait for the specified delay before sending the next key.
                 Thread.Sleep(delay);
@@ -277,49 +335,14 @@ namespace G4.WebDriver.Remote.Uia
         /// <inheritdoc />
         public void SendKeys(int repeat, string text)
         {
-            // Create an invocation-owned text command so repeated input requests cannot exchange payload state.
-            var command = Invoker.NewCommand(commandName: "SendUser32Keys");
-            command.Session = Session.OpaqueKey;
-            command.Data = new TextInputModel
-            {
-                Text = text
-            };
-
-            // Send the text to the server for the specified number of repeats
+            // Send the text once per repeat. The server types it with the default options.
             for (var i = 0; i < repeat; i++)
             {
-                // Invoke the SendUser32Keys WebDriver command
-                Invoker.Invoke(command);
+                SendKeyboardInput(new User32KeyboardInputRequest { Text = text });
 
                 // Wait for a short interval before sending the next input
                 Thread.Sleep(100);
             }
-        }
-
-        /// <summary>
-        /// Model for sending scan codes as input.
-        /// </summary>
-        private sealed class ScanCodesInputModel
-        {
-            /// <summary>
-            /// Gets or sets the collection of scan codes.
-            /// </summary>
-            /// <value>A collection of scan codes required for the operation.</value>
-            [Required]
-            public IEnumerable<string> ScanCodes { get; set; }
-        }
-
-        /// <summary>
-        /// Model for sending text input.
-        /// </summary>
-        private sealed class TextInputModel
-        {
-            /// <summary>
-            /// Gets or sets the text to be input.
-            /// </summary>
-            /// <value>The text to be input.</value>
-            [Required]
-            public string Text { get; set; }
         }
         #endregion
     }

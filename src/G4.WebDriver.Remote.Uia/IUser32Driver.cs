@@ -21,6 +21,12 @@ namespace G4.WebDriver.Remote.Uia
         public void SendInputs(int repeat, params string[] codes);
 
         /// <summary>
+        /// Sends one keyboard input with its layout, delay and sticky mode.
+        /// </summary>
+        /// <param name="request">The keys or the text to send, and the options.</param>
+        public void SendKeyboardInput(User32KeyboardInputRequest request);
+
+        /// <summary>
         /// Sends text input to the WebDriver server.
         /// </summary>
         /// <param name="text">The text to send.</param>
