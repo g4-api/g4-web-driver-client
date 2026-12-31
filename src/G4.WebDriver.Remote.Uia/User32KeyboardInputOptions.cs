@@ -41,7 +41,8 @@ public class User32KeyboardInputOptions
     /// Gets or sets a value indicating whether all keys are held together, as in <c>Ctrl+C</c>.
     /// </summary>
     /// <remarks>
-    /// When <c>false</c>, each key is pressed and released before the next one. The server ignores the value for text.
+    /// When <c>false</c>, each key is pressed and released before the next one. The value counts for text too, so keep it
+    /// <c>false</c> to type the characters one after another.
     /// </remarks>
     public bool StickyKeys { get; set; }
     #endregion

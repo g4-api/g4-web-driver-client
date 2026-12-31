@@ -16,9 +16,13 @@ namespace G4.WebDriver.Remote.Uia
     public class UiaDriver : RemoteWebDriver, IUser32Driver
     {
         #region *** Constants    ***
-        // The longest total pause of one keyboard request, in milliseconds. Longer input is sent in parts, because a
-        // command fails after one minute while the server keeps typing.
-        private const int MaxRequestPause = 20_000;
+        // The time a key takes on the server without its pause, in milliseconds. The server holds every key for ten
+        // milliseconds, and the Windows timer rounds that up.
+        private const int KeyTimeMilliseconds = 20;
+
+        // The target time of one keyboard request on the server, in milliseconds. Longer input is sent in parts, except a
+        // held chord, because a command fails after one minute by default while the server keeps typing.
+        private const int MaxRequestTimeMilliseconds = 20_000;
         #endregion
 
         #region *** Constructors ***
@@ -250,39 +254,41 @@ namespace G4.WebDriver.Remote.Uia
         }
 
         /// <inheritdoc />
+        /// <remarks>
+        /// Input that takes the server more than about 20 seconds is sent in several requests, because one command
+        /// fails after a minute by default. The server checks each request on its own: when a later part holds an
+        /// unsupported key, the earlier parts are already typed. A held chord is always one request.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The request is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">The request holds both keys and text, or neither.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The delay is outside the range that the server accepts.</exception>
         public void SendKeyboardInput(User32KeyboardInputRequest request)
         {
-            // Reject a request that the server cannot match to one endpoint.
-            ArgumentNullException.ThrowIfNull(argument: request);
-
-            // Require exactly one kind of input: keys or text.
-            if (request.ScanCodes == null == (request.Text == null))
-            {
-                const string message = "Set either the scan codes or the text.";
-                throw new ArgumentException(message, nameof(request));
-            }
+            // Check the request first, so a wrong one presses no key at all.
+            AssertRequest(request);
 
             // Turn both kinds of input into a list, so long input is split the same way.
             var options = request.Options ?? new User32KeyboardInputOptions();
-            var isText = request.Text != null;
-            string[] keys = isText
-                ? [.. request.Text.Select(i => $"{i}")]
-                : [.. request.ScanCodes];
+            string[] keys = request.Text == null
+                ? [.. request.ScanCodes]
+                : [.. request.Text.Select(i => $"{i}")];
+
+            // Count the time of the keys themselves too, because long text without a pause also takes minutes.
+            var keyTime = options.Delay + KeyTimeMilliseconds;
 
             // Send a held chord, and input that ends well before the command timeout, as one request.
-            if (options.StickyKeys || (long)keys.Length * options.Delay <= MaxRequestPause)
+            if (options.StickyKeys || (long)keys.Length * keyTime <= MaxRequestTimeMilliseconds)
             {
-                SendPart(keys, options.Delay);
+                SendPart(driver: this, NewPart(request, part: keys, delay: options.Delay));
 
                 return;
             }
 
             // Send long input in parts. A pause that is too long for one request is waited for here instead.
-            var isLongDelay = options.Delay > MaxRequestPause;
+            var isLongDelay = keyTime > MaxRequestTimeMilliseconds;
             var size = isLongDelay
                 ? 1
-                : MaxRequestPause / options.Delay;
+                : MaxRequestTimeMilliseconds / keyTime;
             var (serverDelay, clientDelay) = isLongDelay
                 ? (0, options.Delay)
                 : (options.Delay, 0);
@@ -290,19 +296,50 @@ namespace G4.WebDriver.Remote.Uia
             // Keep the order of the keys, and wait between the parts only when the server does not.
             foreach (var part in keys.Chunk(size))
             {
-                SendPart(part, serverDelay);
+                SendPart(driver: this, NewPart(request, part, delay: serverDelay));
                 Thread.Sleep(clientDelay);
             }
 
-            // Sends one request through the command invoker, with every option set.
-            void SendPart(string[] part, int delay)
+            return;
+
+            // Rejects a request that the server cannot match to one endpoint, or whose delay it does not accept.
+            static void AssertRequest(User32KeyboardInputRequest request)
             {
-                var commandName = isText
-                    ? "SendUser32Keys"
-                    : "SendUser32Inputs";
-                var command = Invoker.NewCommand(commandName);
-                command.Session = Session.OpaqueKey;
-                command.Data = new User32KeyboardInputRequest
+                // Stop at a missing request before its members are read.
+                ArgumentNullException.ThrowIfNull(argument: request);
+
+                // Require exactly one kind of input: keys or text.
+                var isKeys = request.ScanCodes != null;
+                var isText = request.Text != null;
+
+                if (isKeys == isText)
+                {
+                    const string message = "Set either the scan codes or the text.";
+                    throw new ArgumentException(message, nameof(request));
+                }
+
+                // Check the delay here, because long pauses are waited for in this process and never reach the server.
+                var delay = request.Options?.Delay ?? User32KeyboardInputOptions.DefaultDelay;
+
+                if (delay is < 0 or > User32KeyboardInputOptions.MaxDelay)
+                {
+                    var message = $"The delay must be from 0 to {User32KeyboardInputOptions.MaxDelay} milliseconds.";
+                    throw new ArgumentOutOfRangeException(nameof(request), delay, message);
+                }
+            }
+
+            // Creates the request for one part, with every option set, because an older server fails without them.
+            static User32KeyboardInputRequest NewPart(
+                User32KeyboardInputRequest request,
+                string[] part,
+                int delay
+            )
+            {
+                // Keep the kind of the input, because it selects the endpoint.
+                var options = request.Options ?? new User32KeyboardInputOptions();
+                var isText = request.Text != null;
+
+                return new User32KeyboardInputRequest
                 {
                     Options = new User32KeyboardInputOptions
                     {
@@ -317,9 +354,6 @@ namespace G4.WebDriver.Remote.Uia
                         ? string.Concat(part)
                         : null
                 };
-
-                // Wait for the answer, which carries the error of the server.
-                Invoker.Invoke(command);
             }
         }
 
@@ -358,6 +392,21 @@ namespace G4.WebDriver.Remote.Uia
                 // Wait for a short interval before sending the next input
                 Thread.Sleep(100);
             }
+        }
+
+        // Sends one request to the endpoint of its input and waits for the answer, which carries the server's error.
+        private static void SendPart(UiaDriver driver, User32KeyboardInputRequest request)
+        {
+            // Text and keys have endpoints of their own.
+            var commandName = request.Text == null
+                ? "SendUser32Inputs"
+                : "SendUser32Keys";
+            var command = driver.Invoker.NewCommand(commandName);
+
+            // Address the open session, and return only when the server has pressed the keys.
+            command.Session = driver.Session.OpaqueKey;
+            command.Data = request;
+            driver.Invoker.Invoke(command);
         }
         #endregion
     }

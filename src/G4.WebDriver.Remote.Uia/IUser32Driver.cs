@@ -23,6 +23,10 @@ namespace G4.WebDriver.Remote.Uia
         /// <summary>
         /// Sends one keyboard input with its layout, delay and sticky mode.
         /// </summary>
+        /// <remarks>
+        /// Set either the keys or the text of the request, never both. A server error, such as an unknown key, is thrown
+        /// to the caller.
+        /// </remarks>
         /// <param name="request">The keys or the text to send, and the options.</param>
         public void SendKeyboardInput(User32KeyboardInputRequest request);
 
