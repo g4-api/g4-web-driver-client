@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -23,6 +24,206 @@ namespace G4.WebDriver.Tests;
 [TestCategory("UnitTest")]
 public class User32KeyboardInputTests
 {
+    [TestMethod(DisplayName = "Verify that the older methods send the options and one request per repeat.")]
+    public void SendInputsRepeatTest()
+    {
+        // Arrange: the methods that used to leave the options out.
+        var server = new RecordingServer();
+        using var driver = NewDriver(server);
+
+        // Act: send keys twice, text twice and text with a pause per character.
+        driver.SendInputs(repeat: 2, "Tab", "Enter");
+        driver.SendKeys(repeat: 2, text: "x");
+        driver.SendKeys(text: "yz", delay: TimeSpan.Zero);
+
+        // Assert: two key requests, two text requests and one request per character.
+        const string options = """{"options":{"delay":100,"keyboardLayout":"en-US","stickyKeys":false},""";
+        const string noDelay = """{"options":{"delay":0,"keyboardLayout":"en-US","stickyKeys":false},""";
+        string[] expected =
+        [
+            options + "\"scanCodes\":[\"Tab\",\"Enter\"]}",
+            options + "\"scanCodes\":[\"Tab\",\"Enter\"]}",
+            options + "\"text\":\"x\"}",
+            options + "\"text\":\"x\"}",
+            noDelay + "\"text\":\"y\"}",
+            noDelay + "\"text\":\"z\"}"
+        ];
+        string[] actual = [.. server.Requests.Select(i => i.Body)];
+        Assert.AreSequenceEqual(expected, actual);
+    }
+
+    [TestMethod(DisplayName = "Verify that a delay outside the accepted range is rejected before a key is sent.")]
+    #region *** Data Set ***
+    [DataRow(-1)]
+    [DataRow(User32KeyboardInputOptions.MaxDelay + 1)]
+    #endregion
+    public void SendKeyboardInputDelayTest(int delay)
+    {
+        // Arrange: one character with a delay just outside the accepted range.
+        var server = new RecordingServer();
+        using var driver = NewDriver(server);
+        var request = new User32KeyboardInputRequest
+        {
+            Options = new User32KeyboardInputOptions { Delay = delay },
+            Text = "a"
+        };
+
+        // Act and assert: the driver neither sends the key nor waits for the wrong delay.
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => driver.SendKeyboardInput(request));
+        Assert.IsEmpty(server.Requests);
+    }
+
+    [TestMethod(DisplayName = "Verify that an error of the server reaches the caller with its message.")]
+    public void SendKeyboardInputErrorTest()
+    {
+        // Arrange: a server that does not know the key.
+        var server = new RecordingServer
+        {
+            ResponseBody = """
+                {
+                    "value": {
+                        "error": "invalid argument",
+                        "message": "The key 'zz' is not supported."
+                    }
+                }
+                """,
+            StatusCode = HttpStatusCode.BadRequest
+        };
+        using var driver = NewDriver(server);
+        var request = new User32KeyboardInputRequest { ScanCodes = ["zz"] };
+
+        // Act: send the unknown key.
+        var error = Assert.ThrowsExactly<InvalidArgumentException>(() => driver.SendKeyboardInput(request));
+
+        // Assert: the message says what to fix.
+        Assert.Contains(substring: "'zz'", value: error.Message);
+    }
+
+    [TestMethod(DisplayName = "Verify that a request without input, or with two kinds of input, is rejected.")]
+    public void SendKeyboardInputInvalidTest()
+    {
+        // Arrange: requests that match no single endpoint.
+        var server = new RecordingServer();
+        using var driver = NewDriver(server);
+        var both = new User32KeyboardInputRequest
+        {
+            ScanCodes = ["a"],
+            Text = "a"
+        };
+        var none = new User32KeyboardInputRequest();
+
+        // Act and assert: the driver names the problem and sends nothing.
+        Assert.ThrowsExactly<ArgumentNullException>(() => driver.SendKeyboardInput(request: null));
+        Assert.ThrowsExactly<ArgumentException>(() => driver.SendKeyboardInput(request: both));
+        Assert.ThrowsExactly<ArgumentException>(() => driver.SendKeyboardInput(request: none));
+        Assert.IsEmpty(server.Requests);
+    }
+
+    [TestMethod(DisplayName = "Verify that a pause too long for one request is waited for by the driver.")]
+    public void SendKeyboardInputLongDelayTest()
+    {
+        // Arrange: one key whose pause is just above the limit of one request.
+        var server = new RecordingServer();
+        using var driver = NewDriver(server);
+        var request = new User32KeyboardInputRequest
+        {
+            Options = new User32KeyboardInputOptions { Delay = 20_001 },
+            ScanCodes = ["a"]
+        };
+
+        // Act: measure the call, because the wait is the behavior under test.
+        var stopwatch = Stopwatch.StartNew();
+        driver.SendKeyboardInput(request);
+        stopwatch.Stop();
+
+        // Assert: the server gets no pause, and the driver waits instead.
+        const string expected =
+            """{"options":{"delay":0,"keyboardLayout":"en-US","stickyKeys":false},"scanCodes":["a"]}""";
+        Assert.AreEqual(expected, actual: server.Requests.Single().Body);
+        Assert.IsGreaterThanOrEqualTo(lowerBound: 20_000, value: stopwatch.ElapsedMilliseconds);
+    }
+
+    [TestMethod(DisplayName = "Verify that long sequential input is split in order and a chord never is.")]
+    public void SendKeyboardInputPartsTest()
+    {
+        // Arrange: 450 characters take 54 seconds, at 100 milliseconds of pause and 20 milliseconds of key time each.
+        var text = string.Concat(Enumerable.Range(0, 450).Select(i => (char)('a' + (i % 26))));
+        var chord = new User32KeyboardInputRequest
+        {
+            Options = new User32KeyboardInputOptions
+            {
+                Delay = 15_000,
+                StickyKeys = true
+            },
+            ScanCodes =
+            [
+                "Ctrl",
+                "C"
+            ]
+        };
+
+        // Act: send the text.
+        var textServer = new RecordingServer();
+        using var textDriver = NewDriver(textServer);
+        textDriver.SendKeyboardInput(new User32KeyboardInputRequest { Text = text });
+
+        // Act: send the chord to a server of its own.
+        var chordServer = new RecordingServer();
+        using var chordDriver = NewDriver(chordServer);
+        chordDriver.SendKeyboardInput(chord);
+
+        // Assert: the parts add up to the text.
+        var parts = textServer
+            .Requests
+            .Select(i => ReadText(i.Body))
+            .ToArray();
+        Assert.HasCount(expected: 3, collection: parts);
+        Assert.AreEqual(expected: text, actual: string.Concat(parts));
+
+        // Assert: a chord loses its meaning when its keys arrive in separate requests.
+        Assert.HasCount(expected: 1, collection: chordServer.Requests);
+    }
+
+    [TestMethod(DisplayName = "Verify that long text with a short delay is split, because every key takes time.")]
+    #region *** Data Set ***
+    [DataRow(0, 2500)]
+    [DataRow(5, 2000)]
+    #endregion
+    public void SendKeyboardInputShortDelayTest(int delay, int length)
+    {
+        // Arrange: text whose pauses alone stay far below the limit of one request.
+        var server = new RecordingServer();
+        using var driver = NewDriver(server);
+        var text = string.Concat(Enumerable.Range(0, length).Select(i => (char)('a' + (i % 26))));
+        var request = new User32KeyboardInputRequest
+        {
+            Options = new User32KeyboardInputOptions { Delay = delay },
+            Text = text
+        };
+
+        // Act: send the text through the driver.
+        driver.SendKeyboardInput(request);
+
+        // Assert: three parts add up to the text, so no single command runs into its timeout.
+        string[] parts = [.. server.Requests.Select(i => ReadText(i.Body))];
+        Assert.HasCount(expected: 3, collection: parts);
+        Assert.AreEqual(expected: text, actual: string.Concat(parts));
+    }
+
+    [TestMethod(DisplayName = "Verify that the simulator accepts keyboard input and performs no action.")]
+    public void SendKeyboardInputSimulatorTest()
+    {
+        // Arrange: a new simulator.
+        using var driver = new SimulatorDriver();
+        var source = driver.PageSource;
+
+        // Act: send input that a real server rejects.
+        driver.SendKeyboardInput(new User32KeyboardInputRequest { ScanCodes = ["zz"] });
+
+        // Assert: nothing failed and nothing changed.
+        Assert.AreEqual(expected: source, actual: driver.PageSource);
+    }
+
     [TestMethod(DisplayName = "Verify that a chord is sent as one request with its layout, delay and sticky mode.")]
     public void SendKeyboardInputStickyTest()
     {
@@ -78,128 +279,6 @@ public class User32KeyboardInputTests
         Assert.AreEqual(expected, actual: body);
     }
 
-    [TestMethod(DisplayName = "Verify that long sequential input is split in order and a chord never is.")]
-    public void SendKeyboardInputPartsTest()
-    {
-        // Arrange: 450 characters with 100 milliseconds each take 45 seconds, and one part holds 20 seconds.
-        var text = string.Concat(Enumerable.Range(0, 450).Select(i => (char)('a' + (i % 26))));
-        var chord = new User32KeyboardInputRequest
-        {
-            Options = new User32KeyboardInputOptions
-            {
-                Delay = 15_000,
-                StickyKeys = true
-            },
-            ScanCodes =
-            [
-                "Ctrl",
-                "C"
-            ]
-        };
-
-        // Act: send the text.
-        var textServer = new RecordingServer();
-        using var textDriver = NewDriver(textServer);
-        textDriver.SendKeyboardInput(new User32KeyboardInputRequest { Text = text });
-
-        // Act: send the chord to a server of its own.
-        var chordServer = new RecordingServer();
-        using var chordDriver = NewDriver(chordServer);
-        chordDriver.SendKeyboardInput(chord);
-
-        // Assert: the parts add up to the text.
-        var parts = textServer
-            .Requests
-            .Select(i => JsonDocument.Parse(i.Body).RootElement.GetProperty("text").GetString())
-            .ToArray();
-        Assert.HasCount(expected: 3, collection: parts);
-        Assert.AreEqual(expected: text, actual: string.Concat(parts));
-
-        // Assert: a chord loses its meaning when its keys arrive in separate requests.
-        Assert.HasCount(expected: 1, collection: chordServer.Requests);
-    }
-
-    [TestMethod(DisplayName = "Verify that the older methods send the options and one request per repeat.")]
-    public void SendInputsRepeatTest()
-    {
-        // Arrange: the methods that used to leave the options out.
-        var server = new RecordingServer();
-        using var driver = NewDriver(server);
-
-        // Act: send keys twice, text twice and text with a pause per character.
-        driver.SendInputs(repeat: 2, "Tab", "Enter");
-        driver.SendKeys(repeat: 2, text: "x");
-        driver.SendKeys(text: "yz", delay: TimeSpan.Zero);
-
-        // Assert: two key requests, two text requests and one request per character.
-        const string options = """{"options":{"delay":100,"keyboardLayout":"en-US","stickyKeys":false},""";
-        const string noDelay = """{"options":{"delay":0,"keyboardLayout":"en-US","stickyKeys":false},""";
-        string[] expected =
-        [
-            options + "\"scanCodes\":[\"Tab\",\"Enter\"]}",
-            options + "\"scanCodes\":[\"Tab\",\"Enter\"]}",
-            options + "\"text\":\"x\"}",
-            options + "\"text\":\"x\"}",
-            noDelay + "\"text\":\"y\"}",
-            noDelay + "\"text\":\"z\"}"
-        ];
-        string[] actual = [.. server.Requests.Select(i => i.Body)];
-        CollectionAssert.AreEqual(expected, actual);
-    }
-
-    [TestMethod(DisplayName = "Verify that a request without input, or with two kinds of input, is rejected.")]
-    public void SendKeyboardInputInvalidTest()
-    {
-        // Arrange: requests that match no single endpoint.
-        var server = new RecordingServer();
-        using var driver = NewDriver(server);
-        var both = new User32KeyboardInputRequest
-        {
-            ScanCodes = ["a"],
-            Text = "a"
-        };
-        var none = new User32KeyboardInputRequest();
-
-        // Act and assert: the driver names the problem and sends nothing.
-        Assert.ThrowsExactly<ArgumentNullException>(() => driver.SendKeyboardInput(request: null));
-        Assert.ThrowsExactly<ArgumentException>(() => driver.SendKeyboardInput(both));
-        Assert.ThrowsExactly<ArgumentException>(() => driver.SendKeyboardInput(none));
-        Assert.IsEmpty(server.Requests);
-    }
-
-    [TestMethod(DisplayName = "Verify that an error of the server reaches the caller with its message.")]
-    public void SendKeyboardInputErrorTest()
-    {
-        // Arrange: a server that does not know the key.
-        var server = new RecordingServer
-        {
-            ResponseBody = """{"value":{"error":"invalid argument","message":"The key 'zz' is not supported."}}""",
-            StatusCode = HttpStatusCode.BadRequest
-        };
-        using var driver = NewDriver(server);
-        var request = new User32KeyboardInputRequest { ScanCodes = ["zz"] };
-
-        // Act: send the unknown key.
-        var error = Assert.ThrowsExactly<InvalidArgumentException>(() => driver.SendKeyboardInput(request));
-
-        // Assert: the message says what to fix.
-        Assert.Contains(substring: "'zz'", value: error.Message);
-    }
-
-    [TestMethod(DisplayName = "Verify that the simulator accepts keyboard input and performs no action.")]
-    public void SendKeyboardInputSimulatorTest()
-    {
-        // Arrange: a new simulator.
-        using var driver = new SimulatorDriver();
-        var source = driver.PageSource;
-
-        // Act: send input that a real server rejects.
-        driver.SendKeyboardInput(new User32KeyboardInputRequest { ScanCodes = ["zz"] });
-
-        // Assert: nothing failed and nothing changed.
-        Assert.AreEqual(expected: source, actual: driver.PageSource);
-    }
-
     // Creates a driver whose session already exists, so only keyboard requests reach the recording server.
     private static UiaDriver NewDriver(RecordingServer server)
     {
@@ -215,6 +294,17 @@ public class User32KeyboardInputTests
         {
             Session = new SessionIdModel(opaqueKey: "session-id")
         };
+    }
+
+    // Reads the text of a recorded request and releases the parsed document.
+    private static string ReadText(string body)
+    {
+        using var document = JsonDocument.Parse(body);
+
+        return document
+            .RootElement
+            .GetProperty("text")
+            .GetString();
     }
 
     // Answers requests in memory and keeps the path and body of each one that sends keyboard input.
